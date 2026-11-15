@@ -7,7 +7,7 @@
 
 
 <script>!function(e,t,a,n){e[n]=e[n]||[],e[n].push({"gtm.start":(new Date).getTime(),event:"gtm.js"});var g=t.getElementsByTagName(a)[0],m=t.createElement(a);m.async=!0,m.src="https://www.googletagmanager.com/gtm.js?id=GTM-MRWXP5MT",g.parentNode.insertBefore(m,g)}(window,document,"script","dataLayer")</script><link rel="stylesheet" href="/assets/css/styles.6248a516.css">
-<script src="/assets/js/runtime~main.ea5f1f81.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.d54ba9b1.js" defer="defer"></script>
 <script src="/assets/js/main.7344d1e6.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -15,6 +15,12 @@
 <h3 class="anchor anchorWithStickyNavbar_LWe7" id="-premium">💎 Premium<a href="#-premium" class="hash-link" aria-label="Direct link to 💎 Premium" title="Direct link to 💎 Premium">​</a></h3>
 <ul>
 <li>BigQuery utilities module</li>
+<li>🐛 <strong>Missing jobs in GCP Cost Monitoring</strong> (<code>int_info_schema_jobs</code>, <code>info_schema_jobs_queries</code>, <code>int_info_schema_table_storage_usage_timeline</code>) - each run loaded only the days after the newest day already loaded. That day was usually incomplete when it was loaded: BigQuery&#x27;s job history fills up as the day goes on, and a run only sees the part that has already happened. Jobs created after the run time (UTC) on that day were never loaded, so processing cost was under-reported. With a morning run, most of each day was missing. Each run now deletes and reloads the newest day it has loaded, the same approach as the GA4 module<!-- -->
+<ul>
+<li><strong>Expect higher processing cost</strong> in <code>gcp_cost_processing</code>, <code>gcp_cost_reporting</code> and <code>gcp_cost_overview</code> after the update. This is cost that was missing before, not new spend</li>
+<li><strong>Days loaded before the update keep their gap.</strong> To fill it, run the <code>module_gcp_cost</code> tag with full refresh. BigQuery keeps job history for 180 days and storage history for 90 days, so a full refresh also removes anything older than that from these tables</li>
+</ul>
+</li>
 </ul>
 <h3 class="anchor anchorWithStickyNavbar_LWe7" id="-core">🧰 Core<a href="#-core" class="hash-link" aria-label="Direct link to 🧰 Core" title="Direct link to 🧰 Core">​</a></h3>
 <ul>
@@ -140,7 +146,8 @@
 <h4 class="anchor anchorWithStickyNavbar_LWe7" id="schema-changes-4">Schema Changes<a href="#schema-changes-4" class="hash-link" aria-label="Direct link to Schema Changes" title="Direct link to Schema Changes">​</a></h4>
 <ul>
 <li>The six <code>ga4_attribution_*_report</code> tables gain one column per configured dimension / custom channel grouping (rebuilt on the next run - no action)</li>
-<li><code>gcp_cost_overview</code> gains <code>project_id</code> (rebuilt on the next run - no action)</li>
+<li><code>gcp_cost_overview</code> gains <code>project_id</code></li>
+<li><strong>Action needed when updating from v2.2.12 or earlier:</strong> the cluster keys of <code>gcp_cost_overview</code>, <code>int_info_schema_table_options</code> and <code>int_tables_labels</code> change, and BigQuery cannot replace a table with different cluster keys. Until they are dropped, these tables fail to build on every run with <code>Cannot replace a table with a different partitioning spec</code>. Drop all three once: <code>gcp_cost_overview</code> is in the outputs dataset, the other two in the transformations dataset. The next run recreates them. No data is lost, because all three tables are rebuilt in full on every run</li>
 <li><code>REFERRER_EXCLUDE</code> needs no schema change; history changes only after a reprocess of <code>ga4_events</code> onward for the range where the excluded referrer appeared</li>
 </ul>
 <hr>
@@ -444,7 +451,7 @@
 <li><code>int_ga4_transactions</code> and <code>ga4_transactions</code> with new <code>property_id</code> column</li>
 <li><code>ga4_events</code> with new records in event_params</li>
 </ul>
-<h4 class="anchor anchorWithStickyNavbar_LWe7" id="-added-22">🚀 Added<a href="#-added-22" class="hash-link" aria-label="Direct link to 🚀 Added" title="Direct link to 🚀 Added"> ​</a></h4>
+<h4 class="anchor anchorWithStickyNavbar_LWe7" id="-added-22">🚀 Added<a href="#-added-22" class="hash-link" aria-label="Direct link to 🚀 Added" title="Direct link to 🚀 Added">​</a></h4>
 <ul>
 <li><code>unique_search term</code>, <code>gad_campaingid</code>, <code>gad_source</code> as standard event params</li>
 <li><code>gclsrc</code> as param to check to classify as Google</li>
